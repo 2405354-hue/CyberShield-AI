@@ -83,7 +83,11 @@ with open(csv_file, mode="w", newline="") as file:
         "Destination Port",
         "Service",
         "TCP Flags",
-        "Packet Length"
+        "Packet Length",
+        "TCP Window Size",
+        "TCP Header Length",
+        "TCP Payload Size",
+        "IP Header Length"
     ])
 
 def packet_callback(packet):
@@ -94,8 +98,7 @@ def packet_callback(packet):
     global packet_number
     packet_number+=1
 
-    current_time=datetime.now().strftime("%H:%M:%S")
-
+    current_time=datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")
     print("="*50)
     print(f"packet #{packet_number}")
     print("="*50)
@@ -128,7 +131,17 @@ def packet_callback(packet):
         fragment_offset = packet[IP].frag
         print("Fragment Offset     :", fragment_offset)
         
-        packet_length = len(packet)
+        packet_length = len(packet[IP])
+
+        ip_header_length = 0
+
+        if IP in packet:
+            ip_header_length = packet[IP].ihl * 4
+
+        tcp_payload_size = 0
+
+        if TCP in packet:
+            tcp_payload_size = len(packet[TCP].payload)
         
         protocol = protocols.get(packet[IP].proto, f"Unknown ({packet[IP].proto})")
         print("Protocol            :", protocol)
@@ -137,8 +150,15 @@ def packet_callback(packet):
         destination_port = ""
         service = ""
         flag = ""
+        tcp_window_size = ""
+        tcp_header_length = ""
+        tcp_payload_size = 0
 
         if TCP in packet:
+
+            tcp_window_size = packet[TCP].window
+            tcp_header_length = packet[TCP].dataofs * 4
+            tcp_payload_size = len(packet[TCP].payload)
 
             source_port = packet[TCP].sport
             destination_port = packet[TCP].dport
@@ -208,13 +228,17 @@ def packet_callback(packet):
                 destination_port,
                 service,
                 flag,
-                packet_length
+                packet_length,
+                tcp_window_size,
+                tcp_header_length,
+                tcp_payload_size,
+                ip_header_length
             ])
                         
         print("Packet length       :", packet_length , "bytes")
         print("_ "*50)
         
-print("Capturing 5 packets...\n")
+print("Capturing 100 packets...\n")
 
 sniff(filter="ip", count=100, prn=packet_callback)
 
