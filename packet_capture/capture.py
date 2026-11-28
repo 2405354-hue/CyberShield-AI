@@ -140,8 +140,16 @@ def packet_callback(packet):
 
         tcp_payload_size = 0
 
-        if TCP in packet:
-            tcp_payload_size = len(packet[TCP].payload)
+        if IP in packet and TCP in packet:
+            ip_header_length = packet[IP].ihl * 4
+            tcp_header_length = packet[TCP].dataofs * 4
+
+            tcp_payload_size = max(
+                0,
+                len(packet[IP])
+                - ip_header_length
+                - tcp_header_length
+            )
         
         protocol = protocols.get(packet[IP].proto, f"Unknown ({packet[IP].proto})")
         print("Protocol            :", protocol)
@@ -152,13 +160,11 @@ def packet_callback(packet):
         flag = ""
         tcp_window_size = ""
         tcp_header_length = ""
-        tcp_payload_size = 0
 
         if TCP in packet:
 
             tcp_window_size = packet[TCP].window
             tcp_header_length = packet[TCP].dataofs * 4
-            tcp_payload_size = len(packet[TCP].payload)
 
             source_port = packet[TCP].sport
             destination_port = packet[TCP].dport
